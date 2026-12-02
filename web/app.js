@@ -31,6 +31,8 @@ const weekDays=ws=>[0,1,2,3,4,5,6].map(i=>addDays(ws,i));
 /* ---------- 資料 ---------- */
 const S={};              // key -> {status:'loading'|'ok'|'error', rows, err, at}
 const inflight=new Set();
+const PH={};             // 手機使用：週開始 -> {status, data:{files, appNames}, err, at}；不放 sessionStorage（事件檔可能很大）
+const phInflight=new Set();
 let cfg=null;
 const SS_KEY='kaishan.cache.v1';
 
@@ -53,7 +55,7 @@ function hydrate(){
     if(c.cfg)cfg=c.cfg;
   }catch(_){}
 }
-function resetData(){for(const k in S)delete S[k];cfg=null;photoSrc={};try{sessionStorage.removeItem(SS_KEY)}catch(_){}}
+function resetData(){for(const k in S)delete S[k];for(const k in PH)delete PH[k];cfg=null;photoSrc={};try{sessionStorage.removeItem(SS_KEY)}catch(_){}}
 
 const stale=k=>!S[k]||S[k].status!=='ok'||Date.now()-S[k].at>STALE_MS;
 function setState(k,st){S[k]=st;rerender(k)}
@@ -408,6 +410,106 @@ function renderWeekly(){
   const ob=rows('weekly').find(x=>x['週開始']===ws);
   $('obs').textContent=!ready('weekly')?stateMsg('weekly'):ob?ob['觀察']:'每週六下午會自動整理這一週的觀察，到時候會出現在這裡。';
   $('obs').className=ob?'obs':'obs muted';
+
+  loadPhone(ws);renderPhone();
+}
+
+/* ---------- 手機使用（規格：SPEC-phone-usage.md；計算在 phone-usage.js） ---------- */
+const PH_STALE=5*60000;
+function loadPhone(w,force=false){
+  if(!API.settings||phInflight.has(w))return;
+  const st=PH[w];
+  if(!force&&st&&st.status==='ok'&&Date.now()-st.at<PH_STALE)return;
+  const today=tw().d;
+  // 一週 7 天＋前一天（只用來知道週六 00:00 的狀態）；今天以後的檔案還不會在 Drive 上
+  const dates=[addDays(w,-1),...weekDays(w)].filter(d=>d<today);
+  if(!dates.length){PH[w]={status:'ok',data:{files:{},appNames:{}},at:Date.now()};return}
+  if(!st||st.status!=='ok')PH[w]={status:'loading'};
+  phInflight.add(w);
+  API.call('phoneUsage',{dates}).then(d=>{PH[w]={status:'ok',data:{files:(d&&d.files)||{},appNames:(d&&d.appNames)||{}},at:Date.now()}})
+    .catch(e=>{if(e&&e.code==='bad_token')authBanner();if(!(PH[w]&&PH[w].status==='ok'))PH[w]={status:'error',err:(e&&e.message)||'無法載入'}})
+    .finally(()=>{phInflight.delete(w);if(route==='weekly'&&ws===w)renderPhone()});
+}
+const fmtMin=m=>m>=60?`${Math.floor(m/60)} 小時 ${m%60} 分`:`${m} 分`;
+const hms=(sec,t0)=>{const s=Math.round(sec-t0);return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')};
+let phDays=[];
+
+function renderPhone(){
+  const st=PH[ws];
+  if(!st||st.status!=='ok'){
+    const m=!API.settings?API.MESSAGES.no_settings:st&&st.status==='error'?st.err:'讀取中…';
+    $('phLede').textContent=m;
+    for(const id of['phStrips','phDaily','phApps','phHourly','phLegend'])$(id).innerHTML='';
+    $('phT').innerHTML=`<tr><td colspan="6" class="muted" data-l="">${esc(m)}</td></tr>`;
+    return;
+  }
+  const files=st.data.files,names=st.data.appNames,nm=p=>names[p]||p,now=tw();
+  const f=d=>files[d]||{};
+  phDays=weekDays(ws).map(d=>PhoneUsage.analyzeDay({date:d,events:f(d).events??null,prevEvents:f(addDays(d,-1)).events??null,totals:f(d).totals??null}));
+  const has=phDays.filter(r=>r.mode!=='none');
+
+  /* 一週加總 */
+  const wkSec=new Map(),tlSec=new Map(),evChk=new Map(),sysChk=new Map();
+  const add=(m,k,v)=>m.set(k,(m.get(k)||0)+v);
+  phDays.forEach(r=>{
+    r.apps.forEach(a=>{add(wkSec,a.package,a.seconds);if(r.mode==='full'&&a.seconds>0)add(tlSec,a.package,a.seconds)});
+    if(r.mode==='full'&&r.totals){ // 週排行的對帳：只用兩種檔案都有的那幾天
+      r.apps.forEach(a=>add(evChk,a.package,a.seconds/60));
+      for(const p in r.totals.apps)if(p!==PhoneUsage.LAUNCHER)add(sysChk,p,r.totals.apps[p]);
+    }
+  });
+  const top=[...wkSec].map(([p,s])=>({p,m:Math.round(s/60)})).filter(x=>x.m>0).sort((a,b)=>b.m-a.m);
+  const totalMin=Math.round(phDays.reduce((s,r)=>s+r.screenSeconds,0)/60);
+  const lateDays=phDays.filter(r=>r.hours&&r.hours.slice(0,4).some(h=>h.seconds>=60)).length;
+  $('phLede').innerHTML=has.length
+    ?`這一週有 <b>${has.length}</b> 天的手機紀錄，螢幕開著共 <b>${f1(totalMin/60)}</b> 小時`+(top.length?`，最常用的是 ${top.slice(0,3).map(x=>`${esc(nm(x.p))}（${fmtMin(x.m)}）`).join('、')}`:'')+`；<b>${lateDays}</b> 天在凌晨 0–4 點還在用。`
+    :'這一週還沒有手機紀錄。手機每天 10:00 後會上傳前一天的紀錄。';
+
+  /* 每天的時段色條：一週最常用的 7 個 App 各一個顏色，其他灰色 */
+  const colorOf=new Map([...tlSec].sort((a,b)=>b[1]-a[1]).slice(0,PAL.length-1).map(([p],i)=>[p,PAL[i]]));
+  const pc=p=>colorOf.get(p)||'var(--sleep)';
+  $('phStrips').innerHTML=phDays.map((r,di)=>{
+    const t0=PhoneUsage.dayStart(r.date);
+    let inner;
+    if(r.mode==='full')inner=r.timeline.map((s,i)=>`<span data-d="${di}" data-i="${i}" title="${esc(nm(s.package)+' '+hms(s.start,t0)+'–'+hms(s.end,t0))}" style="left:${(s.start-t0)/864}%;width:${(s.end-s.start)/864}%;background:${pc(s.package)}"></span>`).join('')||'<span class="nil">沒有使用</span>';
+    else if(r.mode==='totals')inner=`<span class="nil">沒有時段紀錄（系統統計 ${fmtMin(Math.round(r.screenSeconds/60))}）</span>`;
+    else inner=`<span class="nil">${esc(PhoneUsage.missingMessage(r.date,now.d,now.t))}</span>`;
+    return`<div class="day"><span>${short(r.date)}</span><div class="strip tl">${inner}</div></div>`;
+  }).join('');
+  const shown=[...colorOf.keys()];
+  $('phLegend').innerHTML=shown.map(p=>`<span><i style="background:${pc(p)}"></i>${esc(nm(p))}</span>`).join('')+(tlSec.size>shown.length?`<span><i style="background:var(--sleep)"></i>其他</span>`:'');
+  $('phStrips').onclick=e=>{const s=e.target.closest('[data-i]');if(!s)return;const r=phDays[+s.dataset.d],x=r.timeline[+s.dataset.i],t0=PhoneUsage.dayStart(r.date);
+    $('phDetail').innerHTML=`<b>${esc(lab(r.date))} ${hms(x.start,t0)}–${hms(x.end,t0)}・${esc(nm(x.package))}</b> ${fmtMin(Math.round(x.seconds/60))}`+(x.span-x.seconds>=60?`<span class="muted">（中間離開過 ${fmtMin(Math.round((x.span-x.seconds)/60))}）</span>`:'')};
+
+  /* 每天分鐘 */
+  const dm=phDays.map(r=>r.mode==='none'?null:Math.round(r.screenSeconds/60)),dmax=Math.max(60,...dm.map(v=>v||0));
+  $('phDaily').innerHTML=phDays.map((r,i)=>`<div class="c" title="${r.mode==='totals'?'只有系統每日總數':''}"><b>${dm[i]==null?'—':dm[i]}</b><i style="height:${(dm[i]||0)/dmax*100}%;${r.mode==='totals'?'opacity:.5':''}"></i><span>${WD[dow(r.date)]}</span></div>`).join('');
+
+  /* App 排行 */
+  const apps=top.slice(0,8),amax=Math.max(1,...apps.map(x=>x.m));
+  $('phApps').innerHTML=apps.length?apps.map(x=>{
+    const sys=sysChk.has(x.p)?PhoneUsage.reconcile(Math.round(evChk.get(x.p)||0),sysChk.get(x.p)):null;
+    return`<span>${esc(nm(x.p))}${sys!=null?`<small class="sys">系統統計 ${sys} 分</small>`:''}</span><div><div class="bar" style="width:${x.m/amax*100}%;background:${pc(x.p)}"></div></div><span class="v">${x.m}</span>`;
+  }).join(''):'<span class="muted">這一週沒有手機使用紀錄。</span>';
+
+  /* 每小時 */
+  const hrs=new Array(24).fill(0);phDays.forEach(r=>r.hours&&r.hours.forEach((h,i)=>{hrs[i]+=h.seconds}));
+  const hm=hrs.map(v=>Math.round(v/60)),hmax=Math.max(60,...hm);
+  $('phHourly').innerHTML=hm.map((v,h)=>`<div class="c" title="${String(h).padStart(2,'0')}:00　${v} 分鐘"><i style="height:${v/hmax*100}%;${h<4?'background:var(--late)':''}"></i><span>${h%3===0?h:'&nbsp;'}</span></div>`).join('');
+
+  /* 每天明細 */
+  $('phT').innerHTML=phDays.map(r=>{
+    const notes=[];
+    if(r.mode==='totals')notes.push('這天沒有時段紀錄（只有系統每日總數）');
+    if(r.mode==='none'){const m=PhoneUsage.missingMessage(r.date,now.d,now.t);if(m)notes.push(m)}
+    if(r.mode==='full'&&r.flags.incomplete)notes.push('這天的紀錄可能不完整');
+    if(r.flags.badLines)notes.push(`有 ${r.flags.badLines} 行無法解析`);
+    if(r.flags.outside)notes.push(`有 ${r.flags.outside} 筆事件不是這一天的時間`);
+    r.flags.longSegments.forEach(s=>notes.push(`可能有漏記：${nm(s.package)} ${s.from}–${s.to}`));
+    r.apps.filter(a=>a.sysMinutes!=null).forEach(a=>notes.push(`${nm(a.package)} ${a.minutes} 分，系統統計 ${a.sysMinutes} 分`));
+    const t=r.apps[0];
+    return`<tr><td class="n">${esc(lab(r.date))}</td><td class="n">${r.mode==='none'?'—':fmtMin(Math.round(r.screenSeconds/60))}</td><td class="n">${r.firstUse||'—'}</td><td class="n">${r.lastCrossesMidnight?'跨夜':r.lastUse||'—'}</td><td>${t&&t.minutes?esc(nm(t.package)+' '+t.minutes+' 分'):'—'}</td><td>${notes.map(n=>`<span class="${r.mode==='none'?'muted':'phone-note'}">${esc(n)}</span>`).join('')}</td></tr>`;
+  }).join('');
 }
 
 function renderPhoto(){

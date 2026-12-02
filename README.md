@@ -15,6 +15,7 @@ Google 試算表 + Google Drive 照片資料夾
 - `web/`：前端（純 HTML / CSS / JS，沒有 build step）、`manifest.webmanifest`、`sw.js`（只快取靜態檔）、`privacy.html`、`terms.html`
 - `gas/`：Apps Script 後端（`clasp` 推上去）
 - `scripts/check-privacy.sh`：隱私檢查（pre-commit 與 CI 都會跑）
+- `tests/`：手機使用紀錄分析的單元測試（`node --test tests/*.test.js`，資料全是編的）
 - `.github/workflows/pages.yml`：隱私檢查 → 部署 `web/` 到 GitHub Pages
 
 ## 登入
@@ -40,6 +41,7 @@ API 網址和 OAuth 用戶端 ID 都不寫在 repo 裡：網址在手機「設�
 | `appendBody` / `updateBody` | 是 | 新增／修改「身體數據」（只能改最後一筆） |
 | `appendSleep` / `updateSleep` | 是 | 新增／修改「睡眠」（一天一筆，日期是起床那天；任何一筆都能改，要帶 `expectDate` 確認是同一列） |
 | `listPhotos` / `getPhoto` | 是 | 照片清單／單張照片（只限照片資料夾） |
+| `phoneUsage` | 是 | `dates`（最多 10 天）→ 「手機使用紀錄」資料夾裡每天的事件檔、每日總數檔原始文字＋`app-names.json`。解析在前端 `web/phone-usage.js`，規格見 [SPEC-phone-usage.md](SPEC-phone-usage.md) |
 
 ## 部署
 
@@ -65,7 +67,7 @@ clasp create --type standalone --title "改善日記 API" --parentId <資料夾I
 clasp push
 ```
 
-到 Apps Script 編輯器 → 專案設定 → 指令碼屬性，填入 `SPREADSHEET_ID`、`PHOTO_FOLDER_ID`、`API_TOKEN`、`GOOGLE_CLIENT_ID`（`ALLOWED_EMAIL` 可省略，預設是部署者本人），格式見 `gas/setup.example.js`。執行任一函式完成授權後部署：
+到 Apps Script 編輯器 → 專案設定 → 指令碼屬性，填入 `SPREADSHEET_ID`、`PHOTO_FOLDER_ID`、`PHONE_USAGE_FOLDER_ID`、`API_TOKEN`、`GOOGLE_CLIENT_ID`（`ALLOWED_EMAIL` 可省略，預設是部署者本人），格式見 `gas/setup.example.js`。執行任一函式完成授權後部署：
 
 ```sh
 clasp deploy --description "v1"            # 第一次

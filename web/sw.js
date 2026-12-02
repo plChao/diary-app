@@ -10,6 +10,7 @@ const FILES = [
   'styles.css',
   'api.js',
   'app.js',
+  'phone-usage.js',
   'manifest.webmanifest',
   'privacy.html',
   'terms.html',

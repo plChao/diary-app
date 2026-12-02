@@ -26,6 +26,9 @@ jobs:
       - name: Privacy check
         run: bash scripts/check-privacy.sh
 
+      - name: Unit tests
+        run: node --test tests/*.test.js
+
       - name: Stamp service worker version
         run: sed -i "s/__BUILD__/${GITHUB_SHA::7}/" web/sw.js
 

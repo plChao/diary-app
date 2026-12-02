@@ -14,6 +14,7 @@ function setupPropertiesExample() {
   const values = {
     SPREADSHEET_ID: '<SPREADSHEET_ID>',
     PHOTO_FOLDER_ID: '<PHOTO_FOLDER_ID>',
+    PHONE_USAGE_FOLDER_ID: '<「手機使用紀錄」資料夾 ID>',
     API_TOKEN: '<至少 40 字元的隨機字串>',
     GOOGLE_CLIENT_ID: '<OAuth 用戶端 ID>.apps.googleusercontent.com',
     ALLOWED_EMAIL: '',

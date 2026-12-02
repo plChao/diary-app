@@ -129,7 +129,23 @@
   <div class="card"><h3>每天使用分鐘</h3><div class="cols" id="macDaily"></div></div>
   <div class="card"><h3>最常用的 App（分鐘）</h3><div class="bars" id="apps"></div></div>
 </div>
-<div class="card" style="margin-top:12px"><h3>一天中的使用時段（這一週加總）</h3><div class="cols" id="hourly" style="gap:2px"></div><p class="cap" style="margin:6px 0 0">紅色是凌晨 0–4 點。只記錄 Mac 最前景的 App，手機還沒納入。</p></div>
+<div class="card" style="margin-top:12px"><h3>一天中的使用時段（這一週加總）</h3><div class="cols" id="hourly" style="gap:2px"></div><p class="cap" style="margin:6px 0 0">紅色是凌晨 0–4 點。只記錄 Mac 最前景的 App；手機在下一段。</p></div>
+
+<h2>手機使用時間</h2>
+<p class="cap" id="phLede">讀取中…</p>
+<div class="card">
+  <h3>每天什麼時候在用手機</h3>
+  <div class="days" id="phStrips"></div>
+  <div class="axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 時</span></div>
+  <div class="legend" id="phLegend"></div>
+  <p class="detail" id="phDetail">點色塊看是哪個 App、用了多久。</p>
+</div>
+<div class="grid2" style="margin-top:12px">
+  <div class="card"><h3>每天使用分鐘</h3><div class="cols" id="phDaily"></div></div>
+  <div class="card"><h3>最常用的 App（分鐘）</h3><div class="bars" id="phApps"></div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>一天中的使用時段（這一週加總）</h3><div class="cols" id="phHourly" style="gap:2px"></div><p class="cap" style="margin:6px 0 0">紅色是凌晨 0–4 點。由 Automate 記下的 App 切換與螢幕開關推算，包含停在桌面的時間。</p></div>
+<div class="card" style="margin-top:12px"><table class="stack"><thead><tr><th>日期</th><th>使用</th><th>第一次</th><th>最後一次</th><th>最常用</th><th>備註</th></tr></thead><tbody id="phT"></tbody></table></div>
 
 <h2>飲食</h2>
 <div class="card">
@@ -194,6 +210,7 @@
 </nav>
 
 <script src="api.js"></script>
+<script src="phone-usage.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

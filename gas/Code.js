@@ -14,6 +14,7 @@
  *   API_TOKEN         隨機通行碼，至少 40 字元
  *   GOOGLE_CLIENT_ID  OAuth 用戶端 ID（Google 登入用，不填就只能用通行碼）
  *   ALLOWED_EMAIL     允許登入的 Google 帳號（不填就用部署者本人的帳號）
+ *   PHONE_USAGE_FOLDER_ID 「手機使用紀錄」資料夾 ID（Automate 上傳的事件檔、每日總數檔、app-names.json）
  *   SESSION_<hash>    登入後自動產生；刪掉就等於把那支手機登出
  */
 
@@ -87,6 +88,7 @@ function route_(req, session) {
     case 'updateSleep': return updateSleep_(req.rowNumber, req.row, req.expectDate);
     case 'listPhotos': return listPhotos_();
     case 'getPhoto': return getPhoto_(req.id);
+    case 'phoneUsage': return phoneUsage_(req.dates);
     case 'logout': return logout_(session);
     default: throw new ApiError('bad_request', '不認得的 action');
   }
@@ -452,4 +454,79 @@ function getPhoto_(id) {
   if (file.getSize() > MAX_PHOTO_BYTES) throw new ApiError('bad_request', '照片太大，請到 Google Drive 開啟');
   const blob = file.getBlob();
   return { mimeType: blob.getContentType(), base64: Utilities.base64Encode(blob.getBytes()) };
+}
+
+/* ---------------- 手機使用紀錄 ---------------- */
+// 只回傳原始文字，解析在前端（web/phone-usage.js）。規格見 SPEC-phone-usage.md。
+
+const PHONE_MAX_DATES = 10;
+const PHONE_RECENT_CACHE = 600;    // 前兩天（含昨天）：10 分鐘
+const PHONE_OLD_CACHE = 6 * 3600;  // 更早的檔案不會再變
+const PHONE_NULL = '__phone_file_missing__'; // 快取「找不到檔案」用的記號
+
+function phoneFolder_() {
+  return DriveApp.getFolderById(requireProp_('PHONE_USAGE_FOLDER_ID'));
+}
+
+/** 資料夾直屬、沒有丟到垃圾桶、名稱完全相同的檔案中，最後修改的那一個；沒有就 null。 */
+function latestFileText_(folder, name) {
+  const it = folder.getFilesByName(name);
+  let best = null;
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f.isTrashed()) continue;
+    if (!best || f.getLastUpdated().getTime() > best.getLastUpdated().getTime()) best = f;
+  }
+  return best ? best.getBlob().getDataAsString('UTF-8') : null;
+}
+
+function phoneUsage_(dates) {
+  if (!Array.isArray(dates) || !dates.length || dates.length > PHONE_MAX_DATES) {
+    throw new ApiError('bad_request', 'dates 要是 1–' + PHONE_MAX_DATES + ' 個日期');
+  }
+  dates.forEach(function (d) {
+    if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new ApiError('bad_request', '日期格式要是 YYYY-MM-DD');
+  });
+
+  const today = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');
+  const recentFrom = Utilities.formatDate(new Date(Date.now() - 2 * 864e5), 'Asia/Taipei', 'yyyy-MM-dd');
+  const cache = CacheService.getScriptCache();
+  let folder = null;
+  const getFolder = function () { return folder || (folder = phoneFolder_()); };
+
+  const read = function (name, seconds) {
+    const key = 'phone:' + name;
+    const hit = cache.get(key);
+    if (hit !== null) return hit === PHONE_NULL ? null : hit;
+    const text = latestFileText_(getFolder(), name);
+    try {
+      cache.put(key, text === null ? PHONE_NULL : text, seconds);
+    } catch (_) {
+      // 超過快取大小上限（100KB）就不快取
+    }
+    return text;
+  };
+
+  const files = {};
+  dates.forEach(function (d) {
+    if (files[d]) return;
+    if (d >= today) { // 當天（和之後）的檔案還沒上傳
+      files[d] = { events: null, totals: null };
+      return;
+    }
+    const ttl = d >= recentFrom ? PHONE_RECENT_CACHE : PHONE_OLD_CACHE;
+    files[d] = { events: read('events-' + d + '.csv', ttl), totals: read(d + '.csv', ttl) };
+  });
+
+  let appNames = {};
+  try {
+    const raw = read('app-names.json', PHONE_RECENT_CACHE);
+    const obj = raw === null ? null : JSON.parse(raw.replace(/^\uFEFF/, ''));
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      Object.keys(obj).forEach(function (k) { if (typeof obj[k] === 'string') appNames[k] = obj[k]; });
+    }
+  } catch (_) {
+    appNames = {};
+  }
+  return { files: files, appNames: appNames };
 }

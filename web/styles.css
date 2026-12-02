@@ -138,3 +138,9 @@ main{position:relative}
 .ring.dragging .knob{cursor:grabbing}
 tr.on td{background:var(--bg)}
 .eat-i b a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
+/* 手機使用時段（色塊依實際時刻定位） */
+.strip.tl{position:relative;display:block}
+.strip.tl span{position:absolute;top:0;bottom:0;height:auto;min-width:2px;border-right:0}
+.strip.tl .nil{position:static;display:block}
+.phone-note{display:block;color:var(--warn);font-size:13px}
+.bars .sys{display:block;color:var(--warn);font-size:12px}
