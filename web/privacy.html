@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>隱私權政策・改善日記</title>
+<meta name="theme-color" content="#0b7f7a">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>main{padding-bottom:40px}main p,main li{line-height:1.8}h2{font-size:18px}</style>
+</head>
+<body>
+<main>
+<h1>隱私權政策</h1>
+<p class="sub">改善日記・最後更新：2026-12-02</p>
+
+<p>「改善日記」是一個<strong>個人使用</strong>的日記網頁應用程式，只讓部署者本人登入、讀寫自己 Google 帳號裡的資料。</p>
+
+<h2>我們會用到哪些資料</h2>
+<ul>
+  <li><strong>Google 登入資訊</strong>：登入時，Google 會提供你的 Google 帳號 email 與基本個人資料（openid、email、profile）。這些資訊只用來確認「登入的人是不是這個應用程式的擁有者」，確認完不會另外儲存 email 或個人資料。</li>
+  <li><strong>你的日記資料</strong>：體重、體脂、備註等資料存在你自己 Google 帳號裡的 Google 試算表；飲食照片存在你自己的 Google Drive。應用程式透過你自己部署的 Google Apps Script 讀寫，資料不會傳到其他伺服器。</li>
+  <li><strong>這支裝置上的設定</strong>：API 網址與登入後的連線憑證存在你瀏覽器的 localStorage；最近讀到的資料只暫存在 sessionStorage，關掉分頁就會清除。</li>
+</ul>
+
+<h2>我們不做的事</h2>
+<ul>
+  <li>不使用 cookie 追蹤、不放廣告、不使用任何分析工具。</li>
+  <li>不把你的資料賣給、分享給或轉移給任何第三方。</li>
+  <li>不把資料用於日記功能以外的用途。</li>
+</ul>
+
+<h2>Google 使用者資料</h2>
+<p>本應用程式使用與傳輸從 Google API 取得的資訊時，會遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API 服務使用者資料政策</a>，包括「有限使用」(Limited Use) 的規定。</p>
+
+<h2>第三方服務</h2>
+<p>網頁由 GitHub Pages 提供；字型來自 Google Fonts；登入使用 Google Identity Services。這些服務可能依它們自己的隱私權政策記錄一般的連線資訊（例如 IP 位址）。</p>
+
+<h2>刪除資料、撤銷授權</h2>
+<ul>
+  <li>在應用程式的「設定」按「登出並清除設定」，就會刪除這支裝置上的設定與暫存資料，並讓伺服器端的登入憑證失效。</li>
+  <li>可以到 <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Google 帳戶的第三方存取權</a> 撤銷授權。</li>
+  <li>日記資料存在你自己的 Google 試算表與 Drive，可以直接在那裡修改或刪除。</li>
+</ul>
+
+<h2>聯絡方式</h2>
+<p>有任何問題，請到 <a href="https://github.com/plChao/diary-app/issues" target="_blank" rel="noopener">GitHub Issues</a> 留言。</p>
+
+<h2>English summary</h2>
+<p>Improvement Diary is a single-user personal app. Google Sign-In (openid, email, profile) is used only to confirm that the person signing in is the app's owner. Diary data stays in the owner's own Google Sheets and Google Drive and is accessed through the owner's own Google Apps Script deployment. No data is sold, shared with third parties, used for advertising, or tracked with analytics. The app's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Contact: GitHub Issues of this repository.</p>
+
+<p class="foot"><a href="./">回到改善日記</a>・<a href="terms.html">服務條款</a></p>
+</main>
+</body>
+</html>

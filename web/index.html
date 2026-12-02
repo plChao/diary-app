@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>改善日記</title>
+<meta name="theme-color" content="#0b7f7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="改善日記">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Red+Hat+Display:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+<button type="button" class="gear" id="gear" aria-label="設定">設定</button>
+<div class="banner" id="banner" hidden></div>
+
+<!-- ============ 記錄 ============ -->
+<section class="view" id="v-record" hidden>
+<h1 id="recTitle">今天量了嗎</h1>
+<p class="sub" id="recSub">起床、上完廁所、喝水前量。存進「改善日記資料」的身體數據分頁。</p>
+
+<form class="scale" id="form" autocomplete="off" hidden>
+  <div class="reads">
+    <div class="read"><label for="w">體重</label><div class="row"><input id="w" inputmode="decimal" placeholder="--.-" aria-label="體重 公斤"><span class="u">kg</span></div></div>
+    <div class="read"><label for="bf">體脂</label><div class="row"><input id="bf" inputmode="decimal" placeholder="--.-" aria-label="體脂 百分比"><span class="u">%</span></div></div>
+  </div>
+  <div class="when">
+    <div class="f"><label for="d">日期</label><input id="d" type="date"></div>
+    <div class="f"><label for="t">時間</label><input id="t" type="time"></div>
+  </div>
+  <div class="f note"><label for="nt">備註（可不填）</label><input id="nt" maxlength="200" placeholder="例如：昨晚吃比較晚"></div>
+  <div class="btns">
+    <button class="main" id="save" type="submit">存起來</button>
+    <button id="cancel" type="button" hidden>取消修改</button>
+  </div>
+</form>
+<p class="msg" id="msg" role="status"></p>
+
+<div class="today" id="today">正在讀取紀錄…</div>
+
+<h2>現在吃什麼</h2>
+<p class="cap" id="eatCap">讀取中…</p>
+<div class="eats" id="eats"></div>
+<p class="tip">清單在試算表的「<a id="restLink" target="_blank" rel="noopener">常去餐廳</a>」分頁，可以直接增刪改。餐別用「、」隔開；營業時間寫 11:00-14:00，兩段用逗號隔開，例如 11:00-14:00, 17:00-20:30；公休寫星期幾，例如「一」。營業時間沒填的照樣推薦。</p>
+
+<h2>最近紀錄</h2>
+<table><thead><tr><th>日期</th><th>時間</th><th class="r">體重</th><th class="r">體脂</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<p class="tip">只能改最新一筆；更早的要改，請到試算表直接改。</p>
+
+<h2>體重趨勢</h2>
+<p class="cap">點是每次量的數字，線是 7 天平均。看線，不看單日。</p>
+<div class="fig" id="figW"></div>
+
+<h2>體脂趨勢</h2>
+<p class="cap">體脂受前一晚喝水、睡眠影響，單日差 1–2% 很正常。</p>
+<div class="fig" id="figF"></div>
+</section>
+
+<!-- ============ 週總整 ============ -->
+<section class="view" id="v-weekly" hidden>
+<h1>改善日記週總整</h1>
+<div class="wnav">
+  <button type="button" data-step="-7">‹ 上一週</button>
+  <span class="range" id="wrange">—</span>
+  <button type="button" data-step="7">下一週 ›</button>
+  <button type="button" data-step="0">回到本週</button>
+</div>
+
+<p class="lede" id="lede">讀取中…</p>
+<div class="tiles" id="tiles"></div>
+
+<h2>每天的 24 小時花在哪裡</h2>
+<div class="card">
+  <div class="days" id="stack"></div>
+  <div class="axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 小時</span></div>
+  <div class="legend" id="legend"></div>
+  <p class="detail" id="detail">點色塊看當時在做什麼。</p>
+  <p class="cap" style="margin:6px 0 0">依每天下午的自動總結推估；不準的話可以直接改試算表的「時間分配」分頁。</p>
+</div>
+
+<h2>這一週各類別時數</h2>
+<div class="card"><div class="bars" id="catBars"></div></div>
+
+<h2>每日一句話</h2>
+<div class="card"><table class="stack"><thead><tr><th>日期</th><th>一句話總結</th><th>起床</th><th>入睡</th></tr></thead><tbody id="dailyT"></tbody></table></div>
+
+<h2>運動</h2>
+<div class="card"><table class="stack"><thead><tr><th>日期</th><th>開始</th><th>類型</th><th>分鐘</th><th>鍛鍊量 kg</th><th>內容</th></tr></thead><tbody id="exT"></tbody></table></div>
+
+<h2>Mac 螢幕使用時間</h2>
+<div class="grid2">
+  <div class="card"><h3>每天使用分鐘</h3><div class="cols" id="macDaily"></div></div>
+  <div class="card"><h3>最常用的 App（分鐘）</h3><div class="bars" id="apps"></div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>一天中的使用時段（這一週加總）</h3><div class="cols" id="hourly" style="gap:2px"></div><p class="cap" style="margin:6px 0 0">紅色是凌晨 0–4 點。只記錄 Mac 最前景的 App，手機還沒納入。</p></div>
+
+<h2>飲食</h2>
+<div class="card">
+  <table class="stack"><thead><tr><th>日期</th><th>餐別</th><th>內容</th><th>照片</th></tr></thead><tbody id="foodT"></tbody></table>
+  <div class="photo" id="photoView"></div>
+  <p class="cap" style="margin:8px 0 0">點「照片」欄的按鈕，照片會從 Google Drive 載入顯示在表格下方，再點一次收起。當天的飲食要等隔天下午試算表更新後才會出現。</p>
+</div>
+
+<h2>本週觀察</h2>
+<div class="card"><p class="obs" id="obs"></p></div>
+
+<p class="foot">一週是週六到週五。資料來自 Google 試算表「<a id="sheetLink" target="_blank" rel="noopener">改善日記資料</a>」，每天下午自動更新前一天的紀錄；飲食照片來自 Google Drive 的「<a id="photoLink" target="_blank" rel="noopener">飲食紀錄/照片</a>」資料夾。</p>
+</section>
+
+<!-- ============ 設定 ============ -->
+<section class="view" id="v-settings" hidden>
+<h1>設定</h1>
+<p class="sub">這些設定只存在這支手機的瀏覽器裡，不會傳到別的地方。</p>
+
+<div class="set">
+  <div class="card state" id="setState"></div>
+
+  <div class="card step" id="step1">
+    <div class="f">
+      <label for="apiUrl">API 網址</label>
+      <input id="apiUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+    </div>
+    <div class="btns"><button class="main" id="connect" type="button">連線</button></div>
+  </div>
+
+  <div class="card step" id="step2" hidden>
+    <h3>登入</h3>
+    <div id="gsiWrap" hidden>
+      <p class="cap">用你自己的 Google 帳號登入一次，這支手機就會記住。</p>
+      <div class="gsi" id="gsiBtn"></div>
+    </div>
+    <button type="button" class="link" id="useToken">改用通行碼</button>
+    <div id="tokenBox" hidden>
+      <div class="f">
+        <label for="token">通行碼</label>
+        <div class="pw"><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="showTok" aria-pressed="false">顯示</button></div>
+      </div>
+      <div class="btns"><button class="main" id="saveTok" type="button">測試並儲存</button></div>
+    </div>
+  </div>
+
+  <p class="msg" id="setMsg" role="status"></p>
+
+  <div class="btns" id="setDone" hidden>
+    <button type="button" class="main" id="toRecord">開始使用</button>
+    <button type="button" id="logout">登出並清除設定</button>
+  </div>
+
+  <p class="foot"><a href="privacy.html">隱私權政策</a>・<a href="terms.html">服務條款</a></p>
+</div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="分頁">
+  <a href="#record" id="tab-record">記錄</a>
+  <a href="#weekly" id="tab-weekly">週總整</a>
+</nav>
+
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

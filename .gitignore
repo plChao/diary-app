@@ -1,0 +1,8 @@
+private/
+.clasp.json
+.clasprc.json
+*.local.*
+.env*
+.DS_Store
+*.zip
+node_modules/

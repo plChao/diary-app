@@ -1,0 +1,124 @@
+/* VOICE: calm, quick, personal; a pocket logbook opened every morning
+   IDEA: the glass top of a bathroom scale (記錄) beside a week planner page (週總整)
+   PICTURE: big readout fields to type into; on the weekly tab, seven 24-hour strips
+   COLOUR and TYPE: white glass / deep slate ink, one teal accent; Red Hat Display digits, Noto Sans TC text
+   LAYOUT: one column up to 760px, tab bar fixed at the bottom like a phone app */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#101416);--glass:light-dark(#ffffff,#1a2023);--ink:light-dark(#14212a,#e6edf0);
+--mute:light-dark(#5d6b73,#93a2aa);--line:light-dark(#d5dde1,#2c363b);--acc:light-dark(#0b7f7a,#3cc9c0);
+--accInk:light-dark(#ffffff,#06201f);--warn:light-dark(#a3471b,#f0a074);--ok:light-dark(#0b7f7a,#3cc9c0);
+--sleep:light-dark(#8a979e,#5f6c73);--none:light-dark(#e3e8ea,#262e32);--late:light-dark(#c4476b,#e27a98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 110px}
+.view[hidden]{display:none}
+h1{font-size:32px;line-height:1.05;margin:4px 0 4px;text-wrap:balance;font-weight:700}
+h2{font-size:20px;margin:30px 0 6px}
+h3{font-size:16px;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.cap{color:var(--mute);font-size:14px;margin:0 0 8px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px}
+/* tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--glass);border-top:1px solid var(--line)}
+.tabs a{flex:1;max-width:220px;min-height:48px;display:grid;place-items:center;border-radius:14px;color:var(--mute);text-decoration:none;font-weight:500}
+.tabs a[aria-current=page]{background:var(--acc);color:var(--accInk);font-weight:700}
+.tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* record */
+.scale{background:var(--glass);border:1px solid var(--line);border-radius:28px;padding:18px;box-shadow:0 18px 40px -24px rgba(10,40,50,.45);max-width:560px}
+.reads{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.read{border-radius:18px;background:var(--bg);padding:12px 14px 10px}
+.read label{display:block;font-size:14px;color:var(--mute)}
+.read .row{display:flex;align-items:baseline;gap:6px}
+.read input{width:100%;border:0;background:transparent;color:var(--ink);font:800 clamp(40px,12vw,56px)/1.1 "Red Hat Display",sans-serif;padding:0;outline:none}
+.read input::placeholder{color:var(--line)}
+.read .u{font:600 18px "Red Hat Display",sans-serif;color:var(--mute);white-space:nowrap}
+.read:focus-within{box-shadow:0 0 0 2px var(--acc)}
+.when{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.f label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.f input{width:100%;min-height:44px;font:16px "Noto Sans TC",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.f input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.note{margin-top:12px}
+.btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button{min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:500 16px "Noto Sans TC",sans-serif;padding:0 16px;cursor:pointer}
+button.main{flex:1;min-height:48px;background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:700;font-size:17px}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
+.msg{margin:14px 2px 0;font-size:15px;min-height:1.5em}
+.msg.bad{color:var(--warn)}.msg.good{color:var(--ok)}
+.today{margin-top:14px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);font-size:15px;max-width:560px}
+.today b,.num{font-family:"Red Hat Display",sans-serif}
+.fig{position:relative;height:200px;background:var(--glass);border:1px solid var(--line);border-radius:18px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{display:grid;place-items:center;height:100%;color:var(--mute);font-size:15px;padding:16px;text-align:center}
+.muted{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:14px;white-space:nowrap}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.r,th.r{text-align:right}
+td.r{font-family:"Red Hat Display",sans-serif;font-weight:600;white-space:nowrap}
+.edit{min-height:36px;padding:0 10px;font-size:14px}
+.tip{color:var(--mute);font-size:14px;margin-top:10px}
+.scroll{overflow-x:auto}
+/* weekly */
+.wnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.wnav .range{font-weight:700;font-variant-numeric:tabular-nums;margin:0 4px}
+.lede{font-size:16px;line-height:1.8;margin:0 0 14px}
+.lede b{font-family:"Red Hat Display",sans-serif;font-size:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.tile .lab{font-size:14px;color:var(--mute)}
+.tile .num{font-weight:800;font-size:30px;line-height:1.1}
+.tile .u{font-size:14px;color:var(--mute);margin-left:3px}
+.days{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.strip{display:flex;height:24px;border-radius:6px;overflow:hidden;background:var(--none)}
+.strip span{display:block;height:100%;border-right:1px solid var(--glass);cursor:pointer}
+.strip span:last-child{border-right:0}
+.strip .nil{color:var(--mute);font-size:13px;padding:2px 8px}
+.axis{display:flex;justify-content:space-between;margin-left:calc(4.6em + 8px);font-size:13px;color:var(--mute)}
+.detail{min-height:1.6em;margin:10px 0 0;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:14px}
+.bars .bar{height:12px;border-radius:3px;min-width:2px}
+.bars .v{text-align:right;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:18px}
+.cols .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute)}
+.cols .c i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--acc);min-height:1px}
+.cols .c b{font-weight:500;margin-bottom:2px;white-space:nowrap}
+.cols .c span{margin-top:4px;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.chip{min-height:34px;padding:0 10px;font-size:13px;margin:0 4px 4px 0}
+.photo img{display:block;max-width:100%;max-height:70vh;height:auto;border-radius:12px;border:1px solid var(--line);margin-top:10px}
+.obs{white-space:pre-wrap;line-height:1.8;margin:0}
+.banner{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--warn);color:var(--ink);font-size:15px}
+.banner button{margin-top:8px}
+.foot{color:var(--mute);font-size:14px;margin-top:28px}
+.scale[hidden]{display:none}
+.msg:empty{display:none}
+.eats{display:grid;gap:8px;max-width:560px}
+.eat-i{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.eat-i b{display:block;font-size:17px;line-height:1.3}
+.eat-i .muted{display:block}
+.st{font-size:14px;white-space:nowrap;color:var(--mute);text-align:right}
+.st.ok{color:var(--ok);font-weight:700}.st.soon{color:var(--warn);font-weight:700}
+.tip a{color:inherit}
+.foot a{color:inherit}
+@media(prefers-reduced-motion:no-preference){.view:not([hidden]){animation:rise .3s ease-out}@keyframes rise{from{transform:translateY(6px);opacity:.5}}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:4.6em;margin-inline-start:-5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.muted{padding-inline-start:0}.stack td.muted::before{display:none}}
+@media(max-width:380px){.when{grid-template-columns:1fr}}
+/* settings (GitHub Pages 版新增) */
+.gear{position:absolute;top:14px;right:12px;min-height:40px;padding:0 12px;font-size:14px;color:var(--mute);border-color:transparent;background:transparent}
+.gear:hover{border-color:var(--line)}
+main{position:relative}
+.set{max-width:560px;display:grid;gap:14px}
+.set .f input{font-family:"Noto Sans TC",system-ui,sans-serif}
+.pw{display:flex;gap:8px}.pw input{flex:1}
+.step[hidden],.set [hidden]{display:none}
+.gsi{min-height:44px;margin:6px 0 4px}
+.link{border:0;background:none;padding:0;min-height:36px;color:var(--acc);text-decoration:underline;font-size:15px}
+.state{font-size:15px}
+.foot nav{margin-top:6px}
+.tabs[hidden],.gear[hidden]{display:none}
