@@ -19,7 +19,7 @@
 
 const SHEETS = {
   body: ['身體數據', 5],
-  rest: ['常去餐廳', 7],
+  rest: ['常去餐廳', 8],
   time: ['時間分配', 5],
   exercise: ['運動', 8],
   food: ['飲食', 3],
@@ -27,6 +27,7 @@ const SHEETS = {
   screenHours: ['螢幕時段', 4],
   daily: ['每日摘要', 5],
   weekly: ['每週觀察', 3],
+  sleep: ['睡眠', 5],
 };
 
 const SESSION_PREFIX = 'SESSION_';
@@ -82,6 +83,8 @@ function route_(req, session) {
     case 'read': return read_(req.keys);
     case 'appendBody': return appendBody_(req.row);
     case 'updateBody': return updateBody_(req.rowNumber, req.row);
+    case 'appendSleep': return appendSleep_(req.row);
+    case 'updateSleep': return updateSleep_(req.rowNumber, req.row, req.expectDate);
     case 'listPhotos': return listPhotos_();
     case 'getPhoto': return getPhoto_(req.id);
     case 'logout': return logout_(session);
@@ -315,19 +318,24 @@ function writeBodyRow_(sheet, rowNumber, values) {
   sheet.getRange(rowNumber, 1, 1, 5).setValues([values]);
 }
 
-function withBodySheet_(fn) {
+function withSheet_(key, fn) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new ApiError('server_error', '有其他寫入正在進行，等一下再試');
   try {
-    const sheet = spreadsheet_().getSheetByName(SHEETS.body[0]);
-    if (!sheet) throw new ApiError('server_error', '找不到分頁「' + SHEETS.body[0] + '」');
+    const name = SHEETS[key][0];
+    const sheet = spreadsheet_().getSheetByName(name);
+    if (!sheet) throw new ApiError('server_error', '找不到分頁「' + name + '」');
     const result = fn(sheet);
     SpreadsheetApp.flush();
-    CacheService.getScriptCache().remove('read:body');
+    CacheService.getScriptCache().remove('read:' + key);
     return result;
   } finally {
     lock.releaseLock();
   }
+}
+
+function withBodySheet_(fn) {
+  return withSheet_('body', fn);
 }
 
 function appendBody_(row) {
@@ -345,6 +353,68 @@ function updateBody_(rowNumber, row) {
   return withBodySheet_(function (sheet) {
     if (rowNumber !== lastDataRow_(sheet)) throw new ApiError('conflict', '只能修改最新一筆');
     writeBodyRow_(sheet, rowNumber, values);
+    return { rowNumber: rowNumber };
+  });
+}
+
+/* ---------------- 寫入：睡眠 ---------------- */
+// 一天一筆：日期是起床那天，入睡通常是前一天晚上，所以時數跨午夜也照算。
+
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function cleanSleepRow_(row) {
+  if (!row || typeof row !== 'object') throw new ApiError('bad_request', '缺少 row');
+  const date = String(row.date || '');
+  const start = String(row.start || '');
+  const end = String(row.end || '');
+  if (!validRealDate_(date)) throw new ApiError('bad_request', '日期格式要是 YYYY-MM-DD');
+  if (!HHMM_RE.test(start) || !HHMM_RE.test(end)) throw new ApiError('bad_request', '時間格式要是 HH:MM');
+  const toMin = function (t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); };
+  const minutes = (toMin(end) - toMin(start) + 1440) % 1440;
+  if (minutes < 10) throw new ApiError('bad_request', '入睡和起床時間太接近了');
+  let note = String(row.note == null ? '' : row.note).trim();
+  if (note.length > 200) throw new ApiError('bad_request', '備註最多 200 字');
+  if (/^[=+\-@]/.test(note)) note = "'" + note;
+  return [date, start, end, Math.round(minutes / 6) / 10, note];
+}
+
+function writeSleepRow_(sheet, rowNumber, values) {
+  sheet.getRange(rowNumber, 1, 1, 3).setNumberFormat('@');
+  sheet.getRange(rowNumber, 1, 1, 5).setValues([values]);
+}
+
+function sleepDates_(sheet) {
+  const last = lastDataRow_(sheet);
+  if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, 1).getDisplayValues().map(function (r) { return r[0]; });
+}
+
+function appendSleep_(row) {
+  const values = cleanSleepRow_(row);
+  return withSheet_('sleep', function (sheet) {
+    if (sleepDates_(sheet).indexOf(values[0]) >= 0) {
+      throw new ApiError('conflict', values[0] + ' 已經記過了，要改請按表格裡的「改」');
+    }
+    const rowNumber = lastDataRow_(sheet) + 1;
+    writeSleepRow_(sheet, rowNumber, values);
+    return { rowNumber: rowNumber };
+  });
+}
+
+/** 可以改任何一筆，但那一列的日期要跟前端看到的一樣（避免試算表被排序過後改錯列）。 */
+function updateSleep_(rowNumber, row, expectDate) {
+  const values = cleanSleepRow_(row);
+  if (!Number.isInteger(rowNumber) || rowNumber < 2) throw new ApiError('bad_request', 'rowNumber 不對');
+  return withSheet_('sleep', function (sheet) {
+    const dates = sleepDates_(sheet);
+    const current = dates[rowNumber - 2];
+    if (current === undefined || current !== expectDate) {
+      throw new ApiError('conflict', '試算表的資料變了，請重新整理後再改');
+    }
+    if (values[0] !== current && dates.indexOf(values[0]) >= 0) {
+      throw new ApiError('conflict', values[0] + ' 已經有一筆了');
+    }
+    writeSleepRow_(sheet, rowNumber, values);
     return { rowNumber: rowNumber };
   });
 }

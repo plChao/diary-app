@@ -122,3 +122,19 @@ main{position:relative}
 .state{font-size:15px}
 .foot nav{margin-top:6px}
 .tabs[hidden],.gear[hidden]{display:none}
+/* sleep ring */
+.sl-h{margin:16px 0 4px}
+.sleep .ring{display:block;width:min(100%,300px);height:auto;margin:0 auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.ring-track{fill:none;stroke:var(--bg);stroke-width:34}
+#ringTicks line{stroke:var(--line);stroke-width:2;stroke-linecap:round}
+#ringTicks text{fill:var(--mute);font:600 14px "Red Hat Display",sans-serif}
+.ring-arc{fill:none;stroke:var(--acc);stroke-width:34;stroke-linecap:round;opacity:.85}
+.ring-dur{fill:var(--ink);font:800 21px "Red Hat Display","Noto Sans TC",sans-serif}
+.ring-span{fill:var(--mute);font:600 15px "Red Hat Display",sans-serif}
+.knob{cursor:grab;outline:none}
+.knob circle{fill:var(--glass);stroke:var(--acc);stroke-width:3}
+.knob text{fill:var(--acc);font:700 16px "Noto Sans TC",sans-serif;pointer-events:none}
+.knob:focus-visible circle{stroke-width:5}
+.ring.dragging .knob{cursor:grabbing}
+tr.on td{background:var(--bg)}
+.eat-i b a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}

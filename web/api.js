@@ -68,7 +68,8 @@ const API = (() => {
     if (!out.ok) {
       const code = (out.error && out.error.code) || 'server_error';
       // 伺服器的 message 只給開發用；畫面上用固定文案
-      throw new ApiError(code, code === 'bad_request' && out.error.message ? MESSAGES.bad_request + '（' + out.error.message + '）' : undefined);
+      const msg = out.error && out.error.message;
+      throw new ApiError(code, code === 'bad_request' && msg ? MESSAGES.bad_request + '（' + msg + '）' : code === 'conflict' && msg ? msg : undefined);
     }
     return out.data;
   }

@@ -2,7 +2,7 @@
  * 畫面與互動沿用 claude.ai artifact 版；資料改由 api.js（Apps Script Web App）讀寫。
  */
 {
-const RECORD_KEYS=['body','rest'];
+const RECORD_KEYS=['body','rest','sleep'];
 const WEEKLY_KEYS=['time','exercise','food','screen','screenHours','daily','weekly'];
 const CATS=['睡眠','上班','APCS','運動','通勤外出','生活','家庭佛堂','休閒娛樂','學習成長','未記錄'];
 const PAL=['#0b7f7a','#3b6fd8','#d9822b','#8e5bd0','#c4476b','#5a9e3a','#c9a227','#2f9fb8'];
@@ -113,7 +113,7 @@ function go(){
   else renderSettings();
   window.scrollTo(0,0);
 }
-function rerender(k){if(k==='body'||k==='rest'){if(route==='record')renderRecord()}else if(route==='weekly')renderWeekly()}
+function rerender(k){if(k==='body'||k==='rest'||k==='sleep'){if(route==='record')renderRecord()}else if(route==='weekly')renderWeekly()}
 window.addEventListener('hashchange',go);
 $('gear').addEventListener('click',()=>{location.hash='#settings'});
 
@@ -130,7 +130,7 @@ function renderRecord(){
   $('form').hidden=!(editing||(st==='ok'&&!done)||st==='error');
   $('recTitle').textContent=done&&!editing?'今天量好了':'今天量了嗎';
   $('recSub').textContent=done&&!editing?'明天早上再量。要改今天這一筆，按最近紀錄裡的「改」。':'起床、上完廁所、喝水前量。存進「改善日記資料」的身體數據分頁。';
-  renderEat();
+  renderEat();renderSleep();
   if(!ready('body'))els.today.textContent=stateMsg('body');
   else if(!data.length)els.today.textContent='還沒有任何紀錄。量完填上面兩格，按「存起來」。';
   else if(today.length){const r=today[today.length-1];els.today.innerHTML=`今天 ${esc(r.t)} 量過：<b>${f1(r.w)} kg</b>、<b>${f1(r.f)} %</b>`}
@@ -152,7 +152,7 @@ const parseHours=str=>{
   }
   return out.length?out:null;
 };
-const restaurants=()=>rows('rest').map(r=>({name:r['店名'],meals:String(r['餐別']||'').split(/[、,，\/\s]+/).filter(Boolean),kind:r['類型']||'',hours:parseHours(r['營業時間']),rawHours:String(r['營業時間']||'').trim(),off:String(r['公休']||''),how:r['方式']||'',note:r['備註']||''}));
+const restaurants=()=>rows('rest').map(r=>({name:r['店名'],meals:String(r['餐別']||'').split(/[、,，\/\s]+/).filter(Boolean),kind:r['類型']||'',hours:parseHours(r['營業時間']),rawHours:String(r['營業時間']||'').trim(),off:String(r['公休']||''),how:r['方式']||'',note:r['備註']||'',map:/^https:\/\/(www\.)?google\.com\/maps\//.test(r['地圖']||'')?r['地圖']:''}));
 const offToday=(off,d)=>{const c=WD[d];return!!off&&(off.includes(c)||(d===0&&/天/.test(off)))};
 function openState(r,now,d){
   if(offToday(r.off,d))return{open:false};
@@ -168,7 +168,7 @@ function renderEat(){
   const list=restaurants().filter(r=>r.name&&r.meals.some(x=>slot.m.includes(x))).map(r=>({...r,...openState(r,now,d)})).filter(r=>r.open!==false).sort((a,b)=>(a.open?0:1)-(b.open?0:1));
   cap.textContent=`${n.t}・${slot.n}時段（${hm(slot.s)}–${hm(slot.e)}）`;
   if(!list.length){const nx=SLOTS[(SLOTS.indexOf(slot)+1)%SLOTS.length];box.innerHTML=`<p class="muted">這個時段常去的店都沒開，或清單裡還沒有${esc(slot.n)}的店。${esc(hm(nx.s))} 起換成${esc(nx.n)}推薦。</p>`;return}
-  box.innerHTML=list.map(r=>`<div class="eat-i"><div><b>${esc(r.name)}</b><span class="muted">${esc([r.kind,r.how].filter(Boolean).join('・'))}${r.note?'・'+esc(r.note):''}</span></div><span class="st${r.open?(r.soon?' soon':' ok'):''}">${esc(r.txt)}</span></div>`).join('');
+  box.innerHTML=list.map(r=>`<div class="eat-i"><div><b>${r.map?`<a href="${esc(r.map)}" target="_blank" rel="noopener">${esc(r.name)}</a>`:esc(r.name)}</b><span class="muted">${esc([r.kind,r.how].filter(Boolean).join('・'))}${r.note?'・'+esc(r.note):''}</span></div><span class="st${r.open?(r.soon?' soon':' ok'):''}">${esc(r.txt)}</span></div>`).join('');
 }
 setInterval(()=>{if(route==='record'&&!document.hidden)renderEat()},60000);
 
@@ -233,6 +233,99 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;if(!editing&&!els.w.value)setNow();
   if(route==='record'){load(RECORD_KEYS);renderRecord()}else if(route==='weekly')load([...WEEKLY_KEYS,'photos']);
 });
+
+/* ================= 睡眠（記錄分頁） ================= */
+const sl={form:$('slForm'),ring:$('ring'),arc:$('ringArc'),dur:$('ringDur'),span:$('ringSpan'),ks:$('knobStart'),ke:$('knobEnd'),start:$('slStart'),end:$('slEnd'),note:$('slNote'),save:$('slSave'),cancel:$('slCancel'),msg:$('slMsg'),today:$('slToday'),rows:$('slRows'),title:$('slTitle'),sub:$('slSub')};
+const RC=150,RR=118,STEP=5;
+let slVal={s:23*60+30,e:7*60+30},slEditing=null,slBusy=false,slSavedDay='',slDirty=false,slDrag=null;
+const toMin=t=>{const m=/^(\d{2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
+const slMinutes=(s,e)=>(e-s+1440)%1440;
+const durTxt=m=>{const h=Math.floor(m/60),r=m%60;return h+' 小時'+(r?' '+r+' 分':'')};
+const sleepRows=()=>rows('sleep').map(r=>({row:r._row,d:r['日期'],s:r['入睡'],e:r['起床'],h:num(r['時數']),n:r['備註']||''}));
+const pt=(m,r=RR)=>{const a=m/1440*2*Math.PI;return[RC+r*Math.sin(a),RC-r*Math.cos(a)]};
+
+/* 刻度：每小時一格，每 3 小時標數字 */
+$('ringTicks').innerHTML=Array.from({length:24},(_,h)=>{
+  const[x1,y1]=pt(h*60,RR-22),[x2,y2]=pt(h*60,RR-(h%3?28:32));
+  const lab=h%3?'':(()=>{const[x,y]=pt(h*60,RR-46);return`<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle">${h}</text>`})();
+  return`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`+lab;
+}).join('');
+
+function drawRing(){
+  const{s,e}=slVal,span=slMinutes(s,e);
+  const[x1,y1]=pt(s),[x2,y2]=pt(e);
+  sl.arc.setAttribute('d',span?`M${x1.toFixed(2)} ${y1.toFixed(2)}A${RR} ${RR} 0 ${span>720?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`:'');
+  sl.ks.setAttribute('transform',`translate(${x1.toFixed(2)} ${y1.toFixed(2)})`);
+  sl.ke.setAttribute('transform',`translate(${x2.toFixed(2)} ${y2.toFixed(2)})`);
+  for(const[k,v]of[[sl.ks,s],[sl.ke,e]]){k.setAttribute('aria-valuenow',v);k.setAttribute('aria-valuetext',hm(v))}
+  sl.dur.textContent=durTxt(span);sl.span.textContent=hm(s)+' → '+hm(e);
+  if(document.activeElement!==sl.start)sl.start.value=hm(s);
+  if(document.activeElement!==sl.end)sl.end.value=hm(e);
+}
+function setSleep(which,m){m=((Math.round(m/STEP)*STEP)%1440+1440)%1440;if(slVal[which]===m)return;slVal={...slVal,[which]:m};slDirty=true;drawRing()}
+const ringMin=ev=>{const r=sl.ring.getBoundingClientRect(),x=ev.clientX-(r.left+r.width/2),y=ev.clientY-(r.top+r.height/2);let a=Math.atan2(x,-y);if(a<0)a+=2*Math.PI;return a/(2*Math.PI)*1440};
+const angDist=(a,b)=>{const d=Math.abs(a-b)%1440;return Math.min(d,1440-d)};
+sl.ring.addEventListener('pointerdown',ev=>{
+  const m=ringMin(ev),k=ev.target.closest('.knob');
+  slDrag=k?(k===sl.ks?'s':'e'):(angDist(m,slVal.s)<=angDist(m,slVal.e)?'s':'e');
+  sl.ring.setPointerCapture(ev.pointerId);sl.ring.classList.add('dragging');
+  (slDrag==='s'?sl.ks:sl.ke).focus({preventScroll:true});setSleep(slDrag,m);ev.preventDefault();
+});
+sl.ring.addEventListener('pointermove',ev=>{if(slDrag)setSleep(slDrag,ringMin(ev))});
+const endDrag=()=>{slDrag=null;sl.ring.classList.remove('dragging')};
+sl.ring.addEventListener('pointerup',endDrag);sl.ring.addEventListener('pointercancel',endDrag);
+for(const[k,which]of[[sl.ks,'s'],[sl.ke,'e']])k.addEventListener('keydown',ev=>{
+  const d={ArrowUp:STEP,ArrowRight:STEP,ArrowDown:-STEP,ArrowLeft:-STEP,PageUp:60,PageDown:-60}[ev.key];
+  if(d==null)return;ev.preventDefault();setSleep(which,slVal[which]+d);
+});
+for(const[inp,which]of[[sl.start,'s'],[sl.end,'e']])inp.addEventListener('input',()=>{const m=toMin(inp.value);if(m!=null){slVal={...slVal,[which]:m};slDirty=true;drawRing()}});
+
+function renderSleep(){
+  const data=sleepRows(),n=tw(),st=S.sleep&&S.sleep.status,today=data.find(r=>r.d===n.d);
+  const done=(ready('sleep')&&!!today)||slSavedDay===n.d;
+  sl.form.hidden=!(slEditing||(st==='ok'&&!done)||st==='error');
+  sl.title.textContent=slEditing?'修改 '+lab(slEditing.d)+' 的睡眠':done?'昨晚的睡眠記好了':'昨晚睡了多久';
+  sl.sub.textContent=slEditing?'拖圓圈上的「睡」和「起」，或直接改下面的時間。':done?'今天已經記了。要改，按下面表格裡的「改」。':'拖圓圈上的「睡」和「起」，或直接改下面的時間。日期記在今天（起床那天）。';
+  // 還沒動過的話，預設用上一次的時間
+  if(!slEditing&&!slDirty&&data.length){const last=data[data.length-1],s=toMin(last.s),e=toMin(last.e);if(s!=null&&e!=null)slVal={s,e}}
+  drawRing();
+  if(!ready('sleep'))sl.today.textContent=stateMsg('sleep');
+  else if(today)sl.today.innerHTML=`今天已經記了：${esc(today.s)} 睡、${esc(today.e)} 起，共 <b>${f1(today.h)}</b> 小時`;
+  else if(!data.length)sl.today.textContent='還沒有睡眠紀錄。拖好時間按「存起來」。';
+  else{const r=data[data.length-1];sl.today.innerHTML=`今天還沒記。上次 ${esc(r.d.slice(5))}：${esc(r.s)} → ${esc(r.e)}，<b>${f1(r.h)}</b> 小時`}
+  sl.rows.innerHTML=data.slice(-14).reverse().map(r=>`<tr${slEditing&&slEditing.row===r.row?' class="on"':''}><td>${esc(r.d.slice(5))}</td><td>${esc(r.s)}</td><td>${esc(r.e)}</td><td class="r">${f1(r.h)}</td><td><button class="edit" type="button" data-sl="${r.row}">改</button></td></tr>`).join('')||`<tr><td colspan="5" class="muted" data-l="">${ready('sleep')?'還沒有紀錄':esc(stateMsg('sleep'))}</td></tr>`;
+}
+const slSay=(s,k='')=>{sl.msg.textContent=s;sl.msg.className='msg '+k};
+function slStartEdit(rowNo){
+  const r=sleepRows().find(x=>x.row===rowNo);if(!r)return;
+  const s=toMin(r.s),e=toMin(r.e);slEditing=r;slVal={s:s??slVal.s,e:e??slVal.e};slDirty=false;
+  sl.note.value=r.n.replace(/^'/,'');sl.save.textContent='更新這一筆';sl.cancel.hidden=false;
+  renderSleep();slSay(`正在修改 ${r.d} 那一筆`);sl.title.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function slStopEdit(){slEditing=null;slDirty=false;sl.note.value='';sl.save.textContent='存起來';sl.cancel.hidden=true;if(route==='record')renderSleep()}
+sl.form.addEventListener('submit',async ev=>{
+  ev.preventDefault();if(slBusy)return;
+  if(!API.settings){slSay(API.MESSAGES.no_settings,'bad');return}
+  const span=slMinutes(slVal.s,slVal.e);
+  if(span<10){slSay('入睡和起床時間太接近了。','bad');return}
+  const row={date:slEditing?slEditing.d:tw().d,start:hm(slVal.s),end:hm(slVal.e),note:sl.note.value.trim()};
+  slBusy=true;sl.save.disabled=true;slSay(slEditing?'更新中…':'存檔中…');
+  try{
+    if(slEditing)await API.call('updateSleep',{rowNumber:slEditing.row,expectDate:slEditing.d,row});
+    else await API.call('appendSleep',{row});
+    const wasEdit=!!slEditing;if(!wasEdit)slSavedDay=row.date;slStopEdit();
+    slSay(wasEdit?'已更新。':`已存：${row.start} → ${row.end}，${durTxt(span)}`,'good');
+    load(['sleep'],true);
+  }catch(e){
+    const amb=['network','server_unavailable','server_error'].includes(e.code);
+    slSay(e.message+(amb?' 可能已經存進去了，請先看下面的最近睡眠再決定要不要重按。':''),'bad');
+    if(e.code==='bad_token')authBanner();
+    if(amb||e.code==='conflict')load(['sleep'],true);
+  }finally{slBusy=false;sl.save.disabled=false}
+});
+sl.cancel.addEventListener('click',()=>{slStopEdit();slSay('')});
+sl.rows.addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(b)slStartEdit(+b.dataset.sl)});
+drawRing();
 
 /* ================= 週總整分頁 ================= */
 let ws=thisWeek(),photoId='',photoSrc={};
@@ -434,7 +527,7 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
   // 新版 service worker 接手後重新整理一次（正在輸入就先不要）
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(!had||reloaded||busy||editing||els.w.value||els.bf.value)return;
+    if(!had||reloaded||busy||editing||els.w.value||els.bf.value||slBusy||slEditing||slDirty)return;
     reloaded=true;location.reload();
   });
 }

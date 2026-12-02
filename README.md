@@ -38,6 +38,7 @@ API 網址和 OAuth 用戶端 ID 都不寫在 repo 裡：網址在手機「設�
 | `config` | 是 | 試算表、常去餐廳分頁、照片資料夾的網址 |
 | `read` | 是 | `keys`（白名單）→ 各分頁的 `string[][]` |
 | `appendBody` / `updateBody` | 是 | 新增／修改「身體數據」（只能改最後一筆） |
+| `appendSleep` / `updateSleep` | 是 | 新增／修改「睡眠」（一天一筆，日期是起床那天；任何一筆都能改，要帶 `expectDate` 確認是同一列） |
 | `listPhotos` / `getPhoto` | 是 | 照片清單／單張照片（只限照片資料夾） |
 
 ## 部署

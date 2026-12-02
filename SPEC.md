@@ -94,6 +94,8 @@ Google Apps Script Web App（以使用者本人身分執行，存取權：任何
 | `read` | `keys: string[]` | 讀取指定分頁，回傳 `{[key]: string[][]}`（含標題列） |
 | `appendBody` | `row: {date,time,weight,bodyFat,note}` | 在「身體數據」新增一列 |
 | `updateBody` | `rowNumber, row` | 修改「身體數據」的某一列，**只允許最後一筆資料列**，否則回 `conflict` |
+| `appendSleep` | `row: {date,start,end,note}` | 在「睡眠」新增一列；同一天已經有就回 `conflict`。時數由伺服器算（跨午夜） |
+| `updateSleep` | `rowNumber, expectDate, row` | 修改「睡眠」任一列；那一列的日期不是 `expectDate` 就回 `conflict` |
 | `listPhotos` | — | 列出照片資料夾裡未刪除的檔案：`[{id,name,mimeType,url}]` |
 | `getPhoto` | `id` | 回傳 `{mimeType, base64}`；**先確認這個檔案的上層資料夾是照片資料夾**，否則回 `not_allowed` |
 
@@ -102,7 +104,7 @@ Google Apps Script Web App（以使用者本人身分執行，存取權：任何
 | key | 分頁名稱 | 範圍 |
 |---|---|---|
 | `body` | 身體數據 | A:E |
-| `rest` | 常去餐廳 | A:G |
+| `rest` | 常去餐廳 | A:H（H 是 Google 地圖連結） |
 | `time` | 時間分配 | A:E |
 | `exercise` | 運動 | A:H |
 | `food` | 飲食 | A:C |
@@ -110,6 +112,7 @@ Google Apps Script Web App（以使用者本人身分執行，存取權：任何
 | `screenHours` | 螢幕時段 | A:D |
 | `daily` | 每日摘要 | A:E |
 | `weekly` | 每週觀察 | A:C |
+| `sleep` | 睡眠 | A:E（日期, 入睡, 起床, 時數, 備註） |
 
 讀取細節：
 - 用 `getDisplayValues()`（回傳畫面上看到的字串，跟原本 Sheets API `get_values` 的結果一致；日期是 `YYYY-MM-DD` 字串）

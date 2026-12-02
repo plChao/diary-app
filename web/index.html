@@ -47,10 +47,38 @@
 
 <div class="today" id="today">正在讀取紀錄…</div>
 
+<h2 id="slTitle">昨晚睡了多久</h2>
+<p class="cap" id="slSub">拖圓圈上的「睡」和「起」，或直接改下面的時間。</p>
+<form class="scale sleep" id="slForm" autocomplete="off" hidden>
+  <svg class="ring" id="ring" viewBox="0 0 300 300" aria-label="24 小時睡眠時間圓環">
+    <circle class="ring-track" cx="150" cy="150" r="118"/>
+    <g id="ringTicks"></g>
+    <path class="ring-arc" id="ringArc"/>
+    <text class="ring-dur" id="ringDur" x="150" y="148" text-anchor="middle"></text>
+    <text class="ring-span" id="ringSpan" x="150" y="176" text-anchor="middle"></text>
+    <g class="knob" id="knobStart" tabindex="0" role="slider" aria-label="入睡時間" aria-valuemin="0" aria-valuemax="1435"><circle r="20"/><text text-anchor="middle" dy="6">睡</text></g>
+    <g class="knob" id="knobEnd" tabindex="0" role="slider" aria-label="起床時間" aria-valuemin="0" aria-valuemax="1435"><circle r="20"/><text text-anchor="middle" dy="6">起</text></g>
+  </svg>
+  <div class="when">
+    <div class="f"><label for="slStart">入睡</label><input id="slStart" type="time" step="300"></div>
+    <div class="f"><label for="slEnd">起床</label><input id="slEnd" type="time" step="300"></div>
+  </div>
+  <div class="f note"><label for="slNote">備註（可不填）</label><input id="slNote" maxlength="200" placeholder="例如：半夜醒來一次"></div>
+  <div class="btns">
+    <button class="main" id="slSave" type="submit">存起來</button>
+    <button id="slCancel" type="button" hidden>取消修改</button>
+  </div>
+</form>
+<p class="msg" id="slMsg" role="status"></p>
+<div class="today" id="slToday">正在讀取紀錄…</div>
+<h3 class="sl-h">最近睡眠</h3>
+<table><thead><tr><th>日期</th><th>入睡</th><th>起床</th><th class="r">時數</th><th></th></tr></thead><tbody id="slRows"></tbody></table>
+<p class="tip">日期是起床那天。每一筆都可以按「改」修改。</p>
+
 <h2>現在吃什麼</h2>
 <p class="cap" id="eatCap">讀取中…</p>
 <div class="eats" id="eats"></div>
-<p class="tip">清單在試算表的「<a id="restLink" target="_blank" rel="noopener">常去餐廳</a>」分頁，可以直接增刪改。餐別用「、」隔開；營業時間寫 11:00-14:00，兩段用逗號隔開，例如 11:00-14:00, 17:00-20:30；公休寫星期幾，例如「一」。營業時間沒填的照樣推薦。</p>
+<p class="tip">清單在試算表的「<a id="restLink" target="_blank" rel="noopener">常去餐廳</a>」分頁，可以直接增刪改。餐別用「、」隔開；營業時間寫 11:00-14:00，兩段用逗號隔開，例如 11:00-14:00, 17:00-20:30；公休寫星期幾，例如「一」。營業時間沒填的照樣推薦。「地圖」欄放 Google 地圖連結，店名就會變成可以點的連結。</p>
 
 <h2>最近紀錄</h2>
 <table><thead><tr><th>日期</th><th>時間</th><th class="r">體重</th><th class="r">體脂</th><th></th></tr></thead><tbody id="rows"></tbody></table>
